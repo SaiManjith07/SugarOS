@@ -1,0 +1,1734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SugarOS — AI Mill Intelligence Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e0a;
+    --bg2: #0f150f;
+    --bg3: #141c14;
+    --panel: #111911;
+    --border: #1e2e1e;
+    --green: #39ff6a;
+    --green2: #22c44a;
+    --green3: #0d7a28;
+    --amber: #ffb830;
+    --red: #ff4545;
+    --blue: #4af0ff;
+    --text: #e8f5e8;
+    --text2: #7a9e7a;
+    --text3: #4a6a4a;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    overflow-x: hidden;
+    min-height: 100vh;
+  }
+
+  /* SCANLINE OVERLAY */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.04) 2px, rgba(0,0,0,0.04) 4px);
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* NOISE TEXTURE */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    opacity: 0.025;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9998;
+  }
+
+  /* HEADER */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 28px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(10,14,10,0.95);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(12px);
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-icon {
+    width: 36px;
+    height: 36px;
+    border: 2px solid var(--green);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .logo-icon::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(57,255,106,0.15), transparent);
+  }
+
+  .logo-icon svg { width: 20px; height: 20px; fill: var(--green); }
+
+  .logo-text {
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    color: var(--text);
+  }
+
+  .logo-text span { color: var(--green); }
+
+  .logo-sub {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    color: var(--text3);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .live-badge {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--green);
+    letter-spacing: 1px;
+  }
+
+  .live-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+    animation: pulse 1.5s infinite;
+    box-shadow: 0 0 8px var(--green);
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.85); }
+  }
+
+  .mill-selector {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 7px 14px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    border-radius: 4px;
+    cursor: pointer;
+    outline: none;
+  }
+
+  .nav-tabs {
+    display: flex;
+    gap: 4px;
+    padding: 0 28px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg2);
+    overflow-x: auto;
+  }
+
+  .nav-tab {
+    padding: 13px 18px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text3);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+    transition: all 0.2s;
+    letter-spacing: 0.3px;
+  }
+
+  .nav-tab:hover { color: var(--text2); }
+  .nav-tab.active { color: var(--green); border-bottom-color: var(--green); }
+
+  /* MAIN LAYOUT */
+  .main { padding: 24px 28px; }
+
+  /* GRID SYSTEM */
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 14px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 14px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-bottom: 14px; }
+  .grid-2-1 { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .grid-1-2 { display: grid; grid-template-columns: 1fr 2fr; gap: 14px; margin-bottom: 14px; }
+
+  /* PANEL */
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 18px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .panel::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(57,255,106,0.3), transparent);
+  }
+
+  .panel-title {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .panel-title::before {
+    content: '';
+    width: 3px;
+    height: 12px;
+    background: var(--green);
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  /* KPI CARDS */
+  .kpi {
+    padding: 20px;
+  }
+
+  .kpi-value {
+    font-size: 32px;
+    font-weight: 800;
+    line-height: 1;
+    margin-bottom: 6px;
+    letter-spacing: -1px;
+  }
+
+  .kpi-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--text3);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+  }
+
+  .kpi-delta {
+    font-size: 12px;
+    font-weight: 600;
+    margin-top: 8px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .delta-up { color: var(--green); }
+  .delta-down { color: var(--red); }
+  .delta-neutral { color: var(--amber); }
+
+  .kpi-sparkline {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 40px;
+    opacity: 0.3;
+  }
+
+  /* PROCESS FLOW */
+  .process-flow {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    padding: 8px 0;
+    overflow-x: auto;
+  }
+
+  .process-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .stage-box {
+    width: 90px;
+    padding: 10px 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    text-align: center;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    background: var(--bg3);
+    position: relative;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .stage-box:hover {
+    border-color: var(--green);
+    transform: translateY(-2px);
+  }
+
+  .stage-box.active {
+    border-color: var(--green);
+    background: rgba(57,255,106,0.06);
+    box-shadow: 0 0 20px rgba(57,255,106,0.1);
+  }
+
+  .stage-box.warning {
+    border-color: var(--amber);
+    background: rgba(255,184,48,0.06);
+  }
+
+  .stage-box.critical {
+    border-color: var(--red);
+    background: rgba(255,69,69,0.06);
+    animation: criticalPulse 2s infinite;
+  }
+
+  @keyframes criticalPulse {
+    0%, 100% { box-shadow: 0 0 0 rgba(255,69,69,0); }
+    50% { box-shadow: 0 0 15px rgba(255,69,69,0.3); }
+  }
+
+  .stage-icon { font-size: 18px; margin-bottom: 4px; }
+  .stage-name { font-size: 9px; color: var(--text2); }
+  .stage-status { font-size: 8px; margin-top: 4px; }
+
+  .stage-connector {
+    flex: 1;
+    min-width: 20px;
+    height: 2px;
+    background: var(--border);
+    position: relative;
+  }
+
+  .stage-connector.active::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    background: var(--green);
+    animation: flow 1.5s linear infinite;
+    width: 40%;
+  }
+
+  @keyframes flow {
+    0% { left: -40%; }
+    100% { left: 100%; }
+  }
+
+  /* CHARTS */
+  .chart-container { position: relative; width: 100%; }
+
+  canvas { width: 100% !important; }
+
+  /* ALERTS */
+  .alert-list { display: flex; flex-direction: column; gap: 8px; }
+
+  .alert-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 6px;
+    border: 1px solid;
+    font-size: 12px;
+    animation: slideIn 0.3s ease;
+  }
+
+  @keyframes slideIn {
+    from { transform: translateX(-10px); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+
+  .alert-critical { border-color: rgba(255,69,69,0.3); background: rgba(255,69,69,0.05); }
+  .alert-warning { border-color: rgba(255,184,48,0.3); background: rgba(255,184,48,0.05); }
+  .alert-info { border-color: rgba(74,240,255,0.3); background: rgba(74,240,255,0.05); }
+
+  .alert-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+  .alert-title { font-weight: 700; margin-bottom: 3px; }
+  .alert-desc { color: var(--text2); font-size: 11px; }
+  .alert-time { font-family: 'Space Mono', monospace; font-size: 9px; color: var(--text3); margin-top: 4px; }
+
+  /* EQUIPMENT HEALTH */
+  .eq-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .eq-item {
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg3);
+  }
+
+  .eq-name { font-size: 11px; font-weight: 700; margin-bottom: 8px; color: var(--text); }
+  .eq-health-bar { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; margin-bottom: 6px; }
+  .eq-health-fill { height: 100%; border-radius: 2px; transition: width 1s ease; }
+  .eq-stats { display: flex; justify-content: space-between; }
+  .eq-stat { text-align: center; }
+  .eq-stat-val { font-size: 13px; font-weight: 700; }
+  .eq-stat-label { font-size: 9px; color: var(--text3); font-family: 'Space Mono', monospace; }
+
+  /* AUTOMATION MATRIX */
+  .auto-matrix { display: flex; flex-direction: column; gap: 8px; }
+
+  .auto-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg3);
+    font-size: 12px;
+  }
+
+  .auto-stage { flex: 1.5; font-weight: 600; }
+  .auto-badge {
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+
+  .badge-auto { background: rgba(57,255,106,0.15); color: var(--green); border: 1px solid rgba(57,255,106,0.3); }
+  .badge-human { background: rgba(255,184,48,0.15); color: var(--amber); border: 1px solid rgba(255,184,48,0.3); }
+  .badge-partial { background: rgba(74,240,255,0.15); color: var(--blue); border: 1px solid rgba(74,240,255,0.3); }
+
+  .auto-desc { flex: 2; color: var(--text2); font-size: 11px; }
+  .auto-saving { text-align: right; font-weight: 700; color: var(--green); font-size: 12px; white-space: nowrap; }
+
+  /* ROI CALCULATOR */
+  .roi-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+
+  .roi-field label {
+    font-size: 10px;
+    font-family: 'Space Mono', monospace;
+    letter-spacing: 1px;
+    color: var(--text3);
+    display: block;
+    margin-bottom: 6px;
+  }
+
+  .roi-field input {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 12px;
+    border-radius: 4px;
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .roi-field input:focus { border-color: var(--green); }
+
+  .roi-results {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+
+  .roi-result-card {
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg3);
+    text-align: center;
+  }
+
+  .roi-result-val {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--green);
+    margin-bottom: 4px;
+  }
+
+  .roi-result-label {
+    font-size: 10px;
+    color: var(--text3);
+    font-family: 'Space Mono', monospace;
+    letter-spacing: 1px;
+  }
+
+  /* PREDICTION TIMELINE */
+  .pred-timeline { display: flex; flex-direction: column; gap: 10px; }
+
+  .pred-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px;
+    border-radius: 6px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .pred-item:hover { border-color: var(--green3); }
+
+  .pred-time {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--text3);
+    width: 60px;
+    flex-shrink: 0;
+    text-align: center;
+  }
+
+  .pred-bar-container {
+    flex: 1;
+    height: 6px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .pred-bar {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 1s ease;
+  }
+
+  .pred-info { width: 140px; flex-shrink: 0; }
+  .pred-equip { font-size: 11px; font-weight: 700; }
+  .pred-type { font-size: 10px; color: var(--text2); }
+  .pred-prob { font-size: 18px; font-weight: 800; width: 55px; text-align: right; }
+
+  /* SENSOR GRID */
+  .sensor-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+
+  .sensor-card {
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg3);
+  }
+
+  .sensor-name { font-size: 10px; color: var(--text3); font-family: 'Space Mono', monospace; letter-spacing: 1px; margin-bottom: 8px; }
+  .sensor-val { font-size: 24px; font-weight: 800; letter-spacing: -0.5px; }
+  .sensor-unit { font-size: 12px; color: var(--text2); }
+  .sensor-range { font-size: 10px; color: var(--text3); margin-top: 6px; }
+  .sensor-bar { height: 3px; background: var(--border); border-radius: 2px; margin-top: 8px; overflow: hidden; }
+  .sensor-fill { height: 100%; border-radius: 2px; }
+
+  /* PAGE SECTIONS */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* FOOTER STRIP */
+  .footer-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 28px;
+    border-top: 1px solid var(--border);
+    background: var(--bg2);
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--text3);
+    letter-spacing: 1px;
+  }
+
+  /* SECTION TITLE */
+  .section-title {
+    font-size: 22px;
+    font-weight: 800;
+    margin-bottom: 6px;
+    letter-spacing: -0.5px;
+  }
+  .section-sub {
+    font-size: 13px;
+    color: var(--text2);
+    margin-bottom: 20px;
+  }
+
+  /* PROGRESS RING */
+  .ring-container {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    padding: 10px 0;
+  }
+
+  .ring-item { text-align: center; }
+
+  .ring-label {
+    font-size: 10px;
+    color: var(--text3);
+    font-family: 'Space Mono', monospace;
+    letter-spacing: 1px;
+    margin-top: 8px;
+  }
+
+  svg.ring { transform: rotate(-90deg); }
+  .ring-bg { fill: none; stroke: var(--border); stroke-width: 6; }
+  .ring-fill { fill: none; stroke-width: 6; stroke-linecap: round; transition: stroke-dashoffset 1.5s ease; }
+  .ring-text { font-size: 14px; font-weight: 800; dominant-baseline: central; text-anchor: middle; transform: rotate(90deg); transform-box: fill-box; }
+
+  /* PRODUCTION STATS */
+  .prod-stat-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .prod-stat-row:last-child { border-bottom: none; }
+  .prod-stat-label { color: var(--text2); }
+  .prod-stat-val { font-weight: 700; }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--green3); }
+
+  /* RESPONSIVE */
+  @media (max-width: 1100px) {
+    .grid-4 { grid-template-columns: repeat(2, 1fr); }
+    .grid-3 { grid-template-columns: repeat(2, 1fr); }
+    .grid-2-1 { grid-template-columns: 1fr; }
+    .grid-1-2 { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 700px) {
+    .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr; }
+    .main { padding: 14px; }
+  }
+
+  /* TAG */
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 3px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+
+  .tag-green { background: rgba(57,255,106,0.1); color: var(--green); border: 1px solid rgba(57,255,106,0.2); }
+  .tag-amber { background: rgba(255,184,48,0.1); color: var(--amber); border: 1px solid rgba(255,184,48,0.2); }
+  .tag-red { background: rgba(255,69,69,0.1); color: var(--red); border: 1px solid rgba(255,69,69,0.2); }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 500;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(4px);
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--panel);
+    border: 1px solid var(--green3);
+    border-radius: 12px;
+    padding: 28px;
+    max-width: 500px;
+    width: 90%;
+    position: relative;
+  }
+  .modal-title { font-size: 18px; font-weight: 800; margin-bottom: 12px; }
+  .modal-body { font-size: 13px; color: var(--text2); line-height: 1.7; }
+  .modal-close { position: absolute; top: 16px; right: 16px; cursor: pointer; color: var(--text3); font-size: 18px; }
+  .modal-footer { margin-top: 20px; display: flex; gap: 10px; }
+  .btn {
+    padding: 9px 18px;
+    border-radius: 6px;
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    border: none;
+    transition: all 0.15s;
+  }
+  .btn-primary { background: var(--green); color: #0a0e0a; }
+  .btn-primary:hover { background: var(--green2); }
+  .btn-secondary { background: transparent; color: var(--text2); border: 1px solid var(--border); }
+  .btn-secondary:hover { border-color: var(--green3); color: var(--text); }
+
+  /* TOGGLE */
+  .toggle-switch {
+    position: relative;
+    width: 40px;
+    height: 22px;
+    flex-shrink: 0;
+  }
+  .toggle-switch input { display: none; }
+  .toggle-slider {
+    position: absolute;
+    inset: 0;
+    background: var(--border);
+    border-radius: 11px;
+    cursor: pointer;
+    transition: 0.3s;
+  }
+  .toggle-slider::before {
+    content: '';
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--text3);
+    top: 3px;
+    left: 3px;
+    transition: 0.3s;
+  }
+  input:checked + .toggle-slider { background: rgba(57,255,106,0.3); }
+  input:checked + .toggle-slider::before { transform: translateX(18px); background: var(--green); }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+    </div>
+    <div>
+      <div class="logo-text">Sugar<span>OS</span></div>
+      <div class="logo-sub">AI Mill Intelligence Platform</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="live-badge">
+      <div class="live-dot"></div>
+      LIVE · 14:32:07 IST
+    </div>
+    <select class="mill-selector">
+      <option>Shahjahanpur Mill — UP</option>
+      <option>Belagavi Mill — KA</option>
+      <option>Pune Mill — MH</option>
+    </select>
+  </div>
+</header>
+
+<!-- NAV -->
+<nav class="nav-tabs">
+  <div class="nav-tab active" onclick="switchPage('overview')">Overview</div>
+  <div class="nav-tab" onclick="switchPage('automation')">Automation Matrix</div>
+  <div class="nav-tab" onclick="switchPage('predictive')">Predictive Maintenance</div>
+  <div class="nav-tab" onclick="switchPage('sensors')">Live Sensors</div>
+  <div class="nav-tab" onclick="switchPage('roi')">ROI Calculator</div>
+  <div class="nav-tab" onclick="switchPage('architecture')">Architecture</div>
+</nav>
+
+<!-- MAIN -->
+<main class="main">
+
+  <!-- ===================== PAGE: OVERVIEW ===================== -->
+  <div id="page-overview" class="page active">
+
+    <!-- KPI ROW -->
+    <div class="grid-4">
+      <div class="panel kpi" style="border-left: 3px solid var(--green);">
+        <div class="panel-title">Cane Crushed Today</div>
+        <div class="kpi-value" style="color:var(--green)" id="kpi-cane">4,820</div>
+        <div class="kpi-label">Tonnes</div>
+        <div class="kpi-delta delta-up">↑ +3.4% vs yesterday</div>
+        <svg class="kpi-sparkline" viewBox="0 0 100 40" preserveAspectRatio="none">
+          <polyline points="0,35 10,30 20,28 30,32 40,22 50,18 60,20 70,14 80,10 90,8 100,5"
+            fill="none" stroke="rgba(57,255,106,0.5)" stroke-width="2"/>
+          <polyline points="0,35 10,30 20,28 30,32 40,22 50,18 60,20 70,14 80,10 90,8 100,5 100,40 0,40"
+            fill="rgba(57,255,106,0.1)" stroke="none"/>
+        </svg>
+      </div>
+
+      <div class="panel kpi" style="border-left: 3px solid var(--amber);">
+        <div class="panel-title">Overall Equipment Efficiency</div>
+        <div class="kpi-value" style="color:var(--amber)" id="kpi-oee">87.4<span style="font-size:16px">%</span></div>
+        <div class="kpi-label">OEE Score</div>
+        <div class="kpi-delta delta-up">↑ +5.1% vs last season</div>
+        <svg class="kpi-sparkline" viewBox="0 0 100 40" preserveAspectRatio="none">
+          <polyline points="0,30 10,28 20,32 30,25 40,20 50,22 60,18 70,16 80,14 90,12 100,10"
+            fill="none" stroke="rgba(255,184,48,0.5)" stroke-width="2"/>
+          <polyline points="0,30 10,28 20,32 30,25 40,20 50,22 60,18 70,16 80,14 90,12 100,10 100,40 0,40"
+            fill="rgba(255,184,48,0.1)" stroke="none"/>
+        </svg>
+      </div>
+
+      <div class="panel kpi" style="border-left: 3px solid var(--blue);">
+        <div class="panel-title">Unplanned Downtime</div>
+        <div class="kpi-value" style="color:var(--blue)" id="kpi-downtime">1.2<span style="font-size:16px">h</span></div>
+        <div class="kpi-label">This week</div>
+        <div class="kpi-delta delta-up">↓ −68% vs baseline</div>
+        <svg class="kpi-sparkline" viewBox="0 0 100 40" preserveAspectRatio="none">
+          <polyline points="0,10 10,15 20,12 30,20 40,25 50,18 60,15 70,18 80,12 90,10 100,8"
+            fill="none" stroke="rgba(74,240,255,0.5)" stroke-width="2"/>
+          <polyline points="0,10 10,15 20,12 30,20 40,25 50,18 60,15 70,18 80,12 90,10 100,8 100,40 0,40"
+            fill="rgba(74,240,255,0.1)" stroke="none"/>
+        </svg>
+      </div>
+
+      <div class="panel kpi" style="border-left: 3px solid var(--red);">
+        <div class="panel-title">Active Alerts</div>
+        <div class="kpi-value" style="color:var(--red)" id="kpi-alerts">3</div>
+        <div class="kpi-label">Requires Attention</div>
+        <div class="kpi-delta delta-down">↑ 1 new critical</div>
+      </div>
+    </div>
+
+    <!-- PROCESS FLOW + ALERTS -->
+    <div class="grid-2-1">
+
+      <div class="panel">
+        <div class="panel-title">Live Process Flow — Cane to Bag</div>
+        <div class="process-flow" id="processFlow">
+          <!-- stages injected by JS -->
+        </div>
+        <div style="margin-top:16px; display:flex; gap:14px; font-size:11px; color:var(--text2);">
+          <span style="display:flex;align-items:center;gap:5px;"><span style="width:8px;height:8px;border-radius:2px;background:rgba(57,255,106,0.3);display:inline-block;border:1px solid var(--green)"></span>Normal</span>
+          <span style="display:flex;align-items:center;gap:5px;"><span style="width:8px;height:8px;border-radius:2px;background:rgba(255,184,48,0.3);display:inline-block;border:1px solid var(--amber)"></span>Warning</span>
+          <span style="display:flex;align-items:center;gap:5px;"><span style="width:8px;height:8px;border-radius:2px;background:rgba(255,69,69,0.3);display:inline-block;border:1px solid var(--red)"></span>Critical</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Active Alerts</div>
+        <div class="alert-list" id="alertList">
+          <!-- injected -->
+        </div>
+      </div>
+
+    </div>
+
+    <!-- CHARTS ROW -->
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-title">Cane Throughput — 24h</div>
+        <div class="chart-container" style="height:200px">
+          <canvas id="throughputChart"></canvas>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Pol% in Cane — Real-Time Measurement</div>
+        <div class="chart-container" style="height:200px">
+          <canvas id="polChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- EQUIPMENT HEALTH -->
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-title">Equipment Health Index</div>
+        <div class="eq-grid" id="equipmentGrid"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Daily Production Summary</div>
+        <div style="display:flex; align-items:center; gap: 24px;">
+          <div class="ring-container" style="flex-direction:column; gap:16px;">
+            <div class="ring-item">
+              <svg class="ring" width="80" height="80" viewBox="0 0 80 80">
+                <circle class="ring-bg" cx="40" cy="40" r="33"/>
+                <circle class="ring-fill" cx="40" cy="40" r="33" stroke="var(--green)"
+                  stroke-dasharray="207.3" stroke-dashoffset="53" id="ring1"/>
+                <text x="40" y="40" class="ring-text" fill="var(--green)" font-size="14">87%</text>
+              </svg>
+              <div class="ring-label">CAPACITY</div>
+            </div>
+          </div>
+          <div class="ring-container" style="flex-direction:column; gap:16px;">
+            <div class="ring-item">
+              <svg class="ring" width="80" height="80" viewBox="0 0 80 80">
+                <circle class="ring-bg" cx="40" cy="40" r="33"/>
+                <circle class="ring-fill" cx="40" cy="40" r="33" stroke="var(--blue)"
+                  stroke-dasharray="207.3" stroke-dashoffset="72" id="ring2"/>
+                <text x="40" y="40" class="ring-text" fill="var(--blue)" font-size="14">65%</text>
+              </svg>
+              <div class="ring-label">RECOVERY</div>
+            </div>
+          </div>
+          <div style="flex:1">
+            <div class="prod-stat-row"><span class="prod-stat-label">Sugar Produced</span><span class="prod-stat-val">482 MT</span></div>
+            <div class="prod-stat-row"><span class="prod-stat-label">Juice Extracted</span><span class="prod-stat-val">3,485 KL</span></div>
+            <div class="prod-stat-row"><span class="prod-stat-label">Bagasse Generated</span><span class="prod-stat-val">1,445 MT</span></div>
+            <div class="prod-stat-row"><span class="prod-stat-label">Molasses</span><span class="prod-stat-val">168 MT</span></div>
+            <div class="prod-stat-row"><span class="prod-stat-label">Steam Used</span><span class="prod-stat-val">4,820 MT</span></div>
+            <div class="prod-stat-row"><span class="prod-stat-label">Power Generated</span><span class="prod-stat-val">28,400 kWh</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ===================== PAGE: AUTOMATION ===================== -->
+  <div id="page-automation" class="page">
+    <div class="section-title">Automation Matrix</div>
+    <div class="section-sub">Every stage classified: fully automated, partially automated, or human-controlled.</div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-title">Process Automation Status</div>
+        <div class="auto-matrix" id="autoMatrix"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Automation Coverage</div>
+        <div class="chart-container" style="height:260px">
+          <canvas id="autoChart"></canvas>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:14px;">
+          <div style="text-align:center; padding:12px; background:var(--bg3); border-radius:6px; border:1px solid var(--border)">
+            <div style="font-size:24px; font-weight:800; color:var(--green)">68%</div>
+            <div style="font-size:10px; color:var(--text3); font-family:'Space Mono',monospace; letter-spacing:1px; margin-top:4px;">FULLY AUTO</div>
+          </div>
+          <div style="text-align:center; padding:12px; background:var(--bg3); border-radius:6px; border:1px solid var(--border)">
+            <div style="font-size:24px; font-weight:800; color:var(--blue)">22%</div>
+            <div style="font-size:10px; color:var(--text3); font-family:'Space Mono',monospace; letter-spacing:1px; margin-top:4px;">PARTIAL</div>
+          </div>
+          <div style="text-align:center; padding:12px; background:var(--bg3); border-radius:6px; border:1px solid var(--border)">
+            <div style="font-size:24px; font-weight:800; color:var(--amber)">10%</div>
+            <div style="font-size:10px; color:var(--text3); font-family:'Space Mono',monospace; letter-spacing:1px; margin-top:4px;">HUMAN</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:0">
+      <div class="panel-title">Human-in-the-Loop: Exception Handling & Safety</div>
+      <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:4px;">
+        <div style="padding:14px; background:var(--bg3); border-radius:6px; border:1px solid rgba(255,184,48,0.3)">
+          <div style="font-size:13px; font-weight:700; color:var(--amber); margin-bottom:8px;">⚠ Safety Override</div>
+          <div style="font-size:12px; color:var(--text2); line-height:1.6">Human operator must manually authorize any safety shutdown or restart of primary crushers, boilers, and turbines. All safety interlocks are human-confirmed.</div>
+        </div>
+        <div style="padding:14px; background:var(--bg3); border-radius:6px; border:1px solid rgba(74,240,255,0.3)">
+          <div style="font-size:13px; font-weight:700; color:var(--blue); margin-bottom:8px;">🔧 Maintenance Dispatch</div>
+          <div style="font-size:12px; color:var(--text2); line-height:1.6">AI flags maintenance needs with priority score. A human maintenance supervisor approves, assigns technician, and confirms completion. AI cannot dispatch alone.</div>
+        </div>
+        <div style="padding:14px; background:var(--bg3); border-radius:6px; border:1px solid rgba(57,255,106,0.3)">
+          <div style="font-size:13px; font-weight:700; color:var(--green); margin-bottom:8px;">📦 Bagging Approval</div>
+          <div style="font-size:12px; color:var(--text2); line-height:1.6">Automated CV quality check completes first. Human inspector does spot-checks and approves batch release. Final shipment authorization is always human-signed.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== PAGE: PREDICTIVE ===================== -->
+  <div id="page-predictive" class="page">
+    <div class="section-title">Predictive Maintenance Intelligence</div>
+    <div class="section-sub">LSTM-based failure prediction with 48–72h advance warning. Trained on multivariate sensor time-series data.</div>
+
+    <div class="grid-1-2">
+      <div class="panel">
+        <div class="panel-title">Model Performance</div>
+        <div style="display:flex; flex-direction:column; gap:12px; margin-top:4px;">
+          <div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:12px"><span style="color:var(--text2)">Prediction Accuracy</span><span style="font-weight:700; color:var(--green)">93.4%</span></div>
+            <div style="height:6px;background:var(--border);border-radius:3px;overflow:hidden"><div style="width:93.4%;height:100%;background:var(--green);border-radius:3px"></div></div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:12px"><span style="color:var(--text2)">Precision</span><span style="font-weight:700; color:var(--green)">91.2%</span></div>
+            <div style="height:6px;background:var(--border);border-radius:3px;overflow:hidden"><div style="width:91.2%;height:100%;background:var(--green);border-radius:3px"></div></div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:12px"><span style="color:var(--text2)">Recall</span><span style="font-weight:700; color:var(--blue)">89.7%</span></div>
+            <div style="height:6px;background:var(--border);border-radius:3px;overflow:hidden"><div style="width:89.7%;height:100%;background:var(--blue);border-radius:3px"></div></div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:12px"><span style="color:var(--text2)">F1 Score</span><span style="font-weight:700; color:var(--amber)">90.4%</span></div>
+            <div style="height:6px;background:var(--border);border-radius:3px;overflow:hidden"><div style="width:90.4%;height:100%;background:var(--amber);border-radius:3px"></div></div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:12px"><span style="color:var(--text2)">False Positive Rate</span><span style="font-weight:700; color:var(--red)">6.6%</span></div>
+            <div style="height:6px;background:var(--border);border-radius:3px;overflow:hidden"><div style="width:6.6%;height:100%;background:var(--red);border-radius:3px"></div></div>
+          </div>
+        </div>
+        <div style="margin-top:16px; padding:12px; background:var(--bg3); border-radius:6px; border:1px solid var(--border);">
+          <div style="font-size:11px;font-weight:700;margin-bottom:8px;">Model Architecture</div>
+          <div style="font-size:11px; color:var(--text2); line-height:1.8; font-family:'Space Mono',monospace;">
+            Input: 24 sensors × 168h window<br>
+            Layer 1: LSTM (128 units, dropout 0.2)<br>
+            Layer 2: LSTM (64 units, dropout 0.2)<br>
+            Layer 3: Dense (32) + ReLU<br>
+            Output: Failure prob (0–1) per equip
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Failure Probability — Next 72 Hours</div>
+        <div class="pred-timeline" id="predTimeline"></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-title">Maintenance Cost Impact Analysis</div>
+        <div class="chart-container" style="height:220px">
+          <canvas id="maintenanceChart"></canvas>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Downtime Prevention Record — Season 2025-26</div>
+        <div class="chart-container" style="height:220px">
+          <canvas id="downtimeChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ===================== PAGE: SENSORS ===================== -->
+  <div id="page-sensors" class="page">
+    <div class="section-title">Live Sensor Dashboard</div>
+    <div class="section-sub">24 IoT sensors across critical process points. 1-second refresh rate. All values simulated for demonstration.</div>
+
+    <div class="sensor-grid" id="sensorGrid"></div>
+
+    <div style="margin-top:14px" class="grid-2">
+      <div class="panel">
+        <div class="panel-title">Vibration Analysis — Crusher #2 (Critical)</div>
+        <div class="chart-container" style="height:180px">
+          <canvas id="vibrationChart"></canvas>
+        </div>
+        <div style="margin-top:10px; display:flex; gap:10px;">
+          <div class="tag tag-red">ANOMALY DETECTED</div>
+          <div style="font-size:12px; color:var(--text2);">Bearing wear pattern — predicted failure in 48h</div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Temperature Trend — Boiler #1</div>
+        <div class="chart-container" style="height:180px">
+          <canvas id="tempChart"></canvas>
+        </div>
+        <div style="margin-top:10px; display:flex; gap:10px;">
+          <div class="tag tag-green">NORMAL</div>
+          <div style="font-size:12px; color:var(--text2);">Operating within safe limits. Avg 185°C</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ===================== PAGE: ROI ===================== -->
+  <div id="page-roi" class="page">
+    <div class="section-title">ROI Calculator</div>
+    <div class="section-sub">Estimate financial returns from SugarOS deployment at your mill.</div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-title">Mill Parameters</div>
+        <div class="roi-inputs">
+          <div class="roi-field">
+            <label>Mill Capacity (TCD)</label>
+            <input type="number" id="roi-tcd" value="5000" oninput="calcROI()">
+          </div>
+          <div class="roi-field">
+            <label>Season Length (Days)</label>
+            <input type="number" id="roi-days" value="180" oninput="calcROI()">
+          </div>
+          <div class="roi-field">
+            <label>Current Unplanned Downtime (h/day)</label>
+            <input type="number" id="roi-dt" value="3.8" step="0.1" oninput="calcROI()">
+          </div>
+          <div class="roi-field">
+            <label>Annual Maintenance Cost (₹ Lakhs)</label>
+            <input type="number" id="roi-maint" value="120" oninput="calcROI()">
+          </div>
+          <div class="roi-field">
+            <label>Staff Count (Operational)</label>
+            <input type="number" id="roi-staff" value="85" oninput="calcROI()">
+          </div>
+          <div class="roi-field">
+            <label>Sugar Price (₹/quintal)</label>
+            <input type="number" id="roi-price" value="3900" oninput="calcROI()">
+          </div>
+        </div>
+
+        <div class="panel-title" style="margin-top:8px">Expected Improvements</div>
+        <div class="roi-inputs">
+          <div class="roi-field">
+            <label>Downtime Reduction (%)</label>
+            <input type="number" id="roi-dtred" value="68" oninput="calcROI()">
+          </div>
+          <div class="roi-field">
+            <label>Maintenance Cost Reduction (%)</label>
+            <input type="number" id="roi-mred" value="35" oninput="calcROI()">
+          </div>
+          <div class="roi-field">
+            <label>Staff Reduction (%)</label>
+            <input type="number" id="roi-sred" value="40" oninput="calcROI()">
+          </div>
+          <div class="roi-field">
+            <label>Avg Staff Cost (₹/month)</label>
+            <input type="number" id="roi-scost" value="25000" oninput="calcROI()">
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Financial Impact</div>
+        <div class="roi-results" id="roiResults">
+          <!-- injected -->
+        </div>
+        <div style="margin-top:14px">
+          <div class="chart-container" style="height:230px">
+            <canvas id="roiChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:0;">
+      <div class="panel-title">Implementation Cost Estimate</div>
+      <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-top:4px;">
+        <div style="padding:14px; background:var(--bg3); border-radius:6px; border:1px solid var(--border);">
+          <div style="font-size:13px;font-weight:700;margin-bottom:6px;">Hardware</div>
+          <div style="font-size:20px;font-weight:800;color:var(--amber)">₹18L</div>
+          <div style="font-size:11px;color:var(--text2);margin-top:4px;">IoT sensors, edge devices, networking, PLCs integration</div>
+        </div>
+        <div style="padding:14px; background:var(--bg3); border-radius:6px; border:1px solid var(--border);">
+          <div style="font-size:13px;font-weight:700;margin-bottom:6px;">Software License</div>
+          <div style="font-size:20px;font-weight:800;color:var(--blue)">₹8L/yr</div>
+          <div style="font-size:11px;color:var(--text2);margin-top:4px;">SugarOS platform + cloud + model updates</div>
+        </div>
+        <div style="padding:14px; background:var(--bg3); border-radius:6px; border:1px solid var(--border);">
+          <div style="font-size:13px;font-weight:700;margin-bottom:6px;">Installation</div>
+          <div style="font-size:20px;font-weight:800;color:var(--green)">₹6L</div>
+          <div style="font-size:11px;color:var(--text2);margin-top:4px;">Integration, commissioning, staff training</div>
+        </div>
+        <div style="padding:14px; background:var(--bg3); border-radius:6px; border:1px solid var(--border);">
+          <div style="font-size:13px;font-weight:700;margin-bottom:6px;">Payback Period</div>
+          <div style="font-size:20px;font-weight:800;color:var(--green)" id="payback">8.2 mo</div>
+          <div style="font-size:11px;color:var(--text2);margin-top:4px;">Based on above parameters</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== PAGE: ARCHITECTURE ===================== -->
+  <div id="page-architecture" class="page">
+    <div class="section-title">System Architecture</div>
+    <div class="section-sub">SugarOS is built on a modular, 4-layer stack from edge sensors to cloud intelligence.</div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-title">Technology Stack</div>
+        <div style="display:flex;flex-direction:column;gap:0;">
+          <!-- LAYER 4 -->
+          <div style="padding:16px;border:1px solid rgba(57,255,106,0.2);border-radius:8px;margin-bottom:10px;background:rgba(57,255,106,0.04);">
+            <div style="font-size:11px;font-weight:700;color:var(--green);letter-spacing:1px;margin-bottom:8px;">LAYER 4 — INTELLIGENCE</div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              <span style="padding:4px 10px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;font-size:11px;">PyTorch LSTM</span>
+              <span style="padding:4px 10px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;font-size:11px;">YOLOv8</span>
+              <span style="padding:4px 10px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;font-size:11px;">XGBoost</span>
+              <span style="padding:4px 10px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;font-size:11px;">scikit-learn</span>
+              <span style="padding:4px 10px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;font-size:11px;">NIR Spectral ML</span>
+            </div>
+          </div>
+          <!-- LAYER 3 -->
+          <div style="padding:16px;border:1px solid rgba(74,240,255,0.2);border-radius:8px;margin-bottom:10px;background:rgba(74,240,255,0.04);">
+            <div style="font-size:11px;font-weight:700;color:var(--blue);letter-spacing:1px;margin-bottom:8px;">LAYER 3 — APPLICATION</div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              <span style="padding:4px 10px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;font-size:11px;">FastAPI Backend</span>
+              <span style="padding:4px 10px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;font-size:11px;">React Dashboard</span>
+              <span style="padding:4px 10px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;font-size:11px;">WebSocket streams</span>
+              <span style="padding:4px 10px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;font-size:11px;">REST APIs</span>
+              <span style="padding:4px 10px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;font-size:11px;">SCADA Integration</span>
+            </div>
+          </div>
+          <!-- LAYER 2 -->
+          <div style="padding:16px;border:1px solid rgba(255,184,48,0.2);border-radius:8px;margin-bottom:10px;background:rgba(255,184,48,0.04);">
+            <div style="font-size:11px;font-weight:700;color:var(--amber);letter-spacing:1px;margin-bottom:8px;">LAYER 2 — DATA PLATFORM</div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              <span style="padding:4px 10px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;font-size:11px;">InfluxDB (time-series)</span>
+              <span style="padding:4px 10px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;font-size:11px;">Apache Kafka</span>
+              <span style="padding:4px 10px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;font-size:11px;">PostgreSQL</span>
+              <span style="padding:4px 10px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;font-size:11px;">Redis cache</span>
+              <span style="padding:4px 10px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;font-size:11px;">AWS S3</span>
+            </div>
+          </div>
+          <!-- LAYER 1 -->
+          <div style="padding:16px;border:1px solid rgba(255,69,69,0.2);border-radius:8px;background:rgba(255,69,69,0.04);">
+            <div style="font-size:11px;font-weight:700;color:var(--red);letter-spacing:1px;margin-bottom:8px;">LAYER 1 — EDGE / FIELD</div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              <span style="padding:4px 10px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;font-size:11px;">Raspberry Pi 4 (edge)</span>
+              <span style="padding:4px 10px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;font-size:11px;">PT100 Temp sensors</span>
+              <span style="padding:4px 10px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;font-size:11px;">Vibration (ICP)</span>
+              <span style="padding:4px 10px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;font-size:11px;">NIR Spectroscopy</span>
+              <span style="padding:4px 10px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;font-size:11px;">CCTV (CV)</span>
+              <span style="padding:4px 10px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;font-size:11px;">Flow meters</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Module Breakdown & Deliverables</div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div style="padding:14px;background:var(--bg3);border-radius:6px;border-left:3px solid var(--green);">
+            <div style="font-size:13px;font-weight:700;margin-bottom:6px;">M1 — Cane Quality Assessment (NIR)</div>
+            <div style="font-size:11px;color:var(--text2);line-height:1.7">Near-infrared spectroscopy + ML regression model predicts Pol%, Brix, fiber content in real-time on conveyor. Target accuracy: ±0.2 Pol. Output feeds into payment automation and process optimization.</div>
+          </div>
+          <div style="padding:14px;background:var(--bg3);border-radius:6px;border-left:3px solid var(--blue);">
+            <div style="font-size:13px;font-weight:700;margin-bottom:6px;">M2 — Predictive Maintenance (LSTM)</div>
+            <div style="font-size:11px;color:var(--text2);line-height:1.7">Multivariate LSTM trained on sensor data (vibration, temp, current draw, pressure) from 8 critical machines. 48–72h advance warning. Integrated alert → work-order → dispatch pipeline.</div>
+          </div>
+          <div style="padding:14px;background:var(--bg3);border-radius:6px;border-left:3px solid var(--amber);">
+            <div style="font-size:13px;font-weight:700;margin-bottom:6px;">M3 — Computer Vision Quality Control</div>
+            <div style="font-size:11px;color:var(--text2);line-height:1.7">YOLOv8 deployed on IP cameras above conveyors and bagging stations. Detects foreign matter, bag misalignment, fill weight deviations, and cane trash content automatically.</div>
+          </div>
+          <div style="padding:14px;background:var(--bg3);border-radius:6px;border-left:3px solid var(--red);">
+            <div style="font-size:13px;font-weight:700;margin-bottom:6px;">M4 — Process Control & Automation</div>
+            <div style="font-size:11px;color:var(--text2);line-height:1.7">PLC/SCADA integration for automated juice flow, steam pressure, centrifuge RPM control. Rule-based + RL-driven optimization loop. Human override always available.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- FOOTER -->
+<div class="footer-strip">
+  <span>SUGARIOS v2.1.0 · BUILT FOR ISMA SUGARNXT HACKATHON 2026</span>
+  <span>DATA REFRESH: 1s · KAFKA LAG: 12ms</span>
+  <span>© 2026 TEAM SUGARNXT</span>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="stageModal">
+  <div class="modal">
+    <div class="modal-close" onclick="closeModal()">✕</div>
+    <div class="modal-title" id="modalTitle">Stage Details</div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" onclick="closeModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script>
+// ============================================================
+// CONFIGURATION
+// ============================================================
+Chart.defaults.color = '#4a6a4a';
+Chart.defaults.borderColor = '#1e2e1e';
+Chart.defaults.font.family = "'Space Mono', monospace";
+Chart.defaults.font.size = 10;
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+function switchPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  event.target.classList.add('active');
+  if (id === 'roi') calcROI();
+}
+
+// ============================================================
+// PROCESS STAGES
+// ============================================================
+const stages = [
+  { name: 'Cane\nUnloading', icon: '🌿', status: 'active', statusText: 'Running', desc: 'Automated weighbridge + RFID farmer ID. Computer vision checks for trash and moisture content. Zero manual data entry.', auto: true },
+  { name: 'Cane\nPreparation', icon: '⚙️', status: 'active', statusText: '4,820 t/d', desc: 'Automated cane cutters and fibrizers. Vibration sensors monitor knife/hammer wear. Predictive replacement alerts active.', auto: true },
+  { name: 'Milling\nExtraction', icon: '🔧', status: 'warning', statusText: 'WARN', desc: 'Crusher #2 showing elevated bearing vibration. Failure predicted in 48h. Alert dispatched to maintenance team.', auto: false },
+  { name: 'Juice\nClarification', icon: '🧪', status: 'active', statusText: 'Normal', desc: 'Automated sulphitation dosing, pH control, juice heater temperature. ML model optimizes lime dose in real-time.', auto: true },
+  { name: 'Evaporation', icon: '♨️', status: 'active', statusText: '65% Brix', desc: 'Steam economy optimized by AI. Vapor flow control automated. Target Brix maintained within ±0.5%.', auto: true },
+  { name: 'Crystallization', icon: '💎', status: 'active', statusText: 'On Target', desc: 'Automated massecuite flow. Pan boiling control via conductivity + camera. Crystal size prediction active.', auto: true },
+  { name: 'Centrifugation', icon: '🌀', status: 'active', statusText: 'Running', desc: 'Automated centrifuge timing, wash water control, motor speed optimization. Human oversight for grade changes.', auto: true },
+  { name: 'Drying &\nBagging', icon: '📦', status: 'active', statusText: 'Normal', desc: 'Rotary dryer temperature automated. CV system checks bag fill weight and seal quality. Human approval for batch release.', auto: false },
+];
+
+function renderProcessFlow() {
+  const flow = document.getElementById('processFlow');
+  flow.innerHTML = '';
+  stages.forEach((s, i) => {
+    const div = document.createElement('div');
+    div.className = 'process-stage';
+    div.innerHTML = `
+      <div class="stage-box ${s.status}" onclick="openStageModal(${i})">
+        <div class="stage-icon">${s.icon}</div>
+        <div class="stage-name">${s.name}</div>
+        <div class="stage-status" style="color:${s.status==='critical'?'var(--red)':s.status==='warning'?'var(--amber)':'var(--green)'}">${s.statusText}</div>
+      </div>`;
+    flow.appendChild(div);
+    if (i < stages.length - 1) {
+      const conn = document.createElement('div');
+      conn.className = 'stage-connector' + (s.status === 'active' ? ' active' : '');
+      flow.appendChild(conn);
+    }
+  });
+}
+
+function openStageModal(i) {
+  const s = stages[i];
+  document.getElementById('modalTitle').textContent = s.icon + ' ' + s.name.replace('\n', ' ');
+  document.getElementById('modalBody').innerHTML = `
+    <p style="margin-bottom:12px">${s.desc}</p>
+    <p><strong>Automation Status:</strong> <span style="color:${s.auto?'var(--green)':'var(--amber)'}">${s.auto?'Fully Automated':'Requires Human Oversight'}</span></p>
+    <p style="margin-top:8px"><strong>Current Status:</strong> <span style="color:${s.status==='warning'?'var(--amber)':s.status==='critical'?'var(--red)':'var(--green)'}">${s.statusText}</span></p>`;
+  document.getElementById('stageModal').classList.add('open');
+}
+function closeModal() { document.getElementById('stageModal').classList.remove('open'); }
+
+// ============================================================
+// ALERTS
+// ============================================================
+const alerts = [
+  { type: 'critical', icon: '🔴', title: 'Crusher #2 — Bearing Failure Imminent', desc: 'LSTM model confidence: 87%. Recommend maintenance within 24h to prevent unplanned stoppage.', time: '2 min ago' },
+  { type: 'warning', icon: '🟡', title: 'Juice pH Deviation', desc: 'pH drifting to 6.8 (normal: 7.0–7.2). Lime dosing adjusted automatically.', time: '18 min ago' },
+  { type: 'info', icon: '🔵', title: 'Cane Quality Update', desc: 'Pol% increased to 12.4 from last batch. Process parameters auto-adjusted.', time: '41 min ago' },
+];
+
+function renderAlerts() {
+  document.getElementById('alertList').innerHTML = alerts.map(a => `
+    <div class="alert-item alert-${a.type}">
+      <div class="alert-icon">${a.icon}</div>
+      <div>
+        <div class="alert-title">${a.title}</div>
+        <div class="alert-desc">${a.desc}</div>
+        <div class="alert-time">${a.time}</div>
+      </div>
+    </div>`).join('');
+}
+
+// ============================================================
+// EQUIPMENT HEALTH
+// ============================================================
+const equipment = [
+  { name: 'Crusher #1', health: 91, temp: 62, vib: 1.2, status: 'var(--green)' },
+  { name: 'Crusher #2', health: 43, temp: 78, vib: 4.8, status: 'var(--red)' },
+  { name: 'Boiler #1', health: 88, temp: 185, vib: 0.8, status: 'var(--green)' },
+  { name: 'Centrifuge A', health: 76, temp: 45, vib: 2.1, status: 'var(--amber)' },
+  { name: 'Evaporator', health: 82, temp: 115, vib: 0.5, status: 'var(--green)' },
+  { name: 'Pan A', health: 94, temp: 70, vib: 0.3, status: 'var(--green)' },
+];
+
+function renderEquipment() {
+  document.getElementById('equipmentGrid').innerHTML = equipment.map(e => `
+    <div class="eq-item">
+      <div class="eq-name">${e.name}</div>
+      <div class="eq-health-bar"><div class="eq-health-fill" style="width:${e.health}%;background:${e.status}"></div></div>
+      <div class="eq-stats">
+        <div class="eq-stat"><div class="eq-stat-val" style="color:${e.status}">${e.health}%</div><div class="eq-stat-label">HEALTH</div></div>
+        <div class="eq-stat"><div class="eq-stat-val">${e.temp}°</div><div class="eq-stat-label">TEMP</div></div>
+        <div class="eq-stat"><div class="eq-stat-val">${e.vib}</div><div class="eq-stat-label">VIB</div></div>
+      </div>
+    </div>`).join('');
+}
+
+// ============================================================
+// AUTOMATION MATRIX
+// ============================================================
+const autoData = [
+  { stage: 'Cane Unloading & Weighing', type: 'auto', desc: 'Automated RFID + weighbridge + vision', saving: '₹4.2L/season' },
+  { stage: 'Cane Quality Measurement', type: 'auto', desc: 'NIR spectroscopy + ML (Pol%, Brix)', saving: '₹6.8L/season' },
+  { stage: 'Cane Prep (Cutters/Fibrizers)', type: 'partial', desc: 'Automated start/stop, human blade change', saving: '₹2.1L/season' },
+  { stage: 'Juice Extraction (Milling)', type: 'partial', desc: 'Automated speed/pressure, human oversight', saving: '₹3.4L/season' },
+  { stage: 'Juice Clarification', type: 'auto', desc: 'Automated lime dosing, pH control, heating', saving: '₹5.0L/season' },
+  { stage: 'Evaporation', type: 'auto', desc: 'Automated steam economy, Brix control', saving: '₹7.2L/season' },
+  { stage: 'Pan Boiling (Crystallization)', type: 'auto', desc: 'ML-driven massecuite control', saving: '₹4.8L/season' },
+  { stage: 'Centrifugation', type: 'auto', desc: 'Automated cycle control, wash water', saving: '₹3.6L/season' },
+  { stage: 'Drying & Conditioning', type: 'auto', desc: 'Temperature + moisture auto-control', saving: '₹2.8L/season' },
+  { stage: 'Bagging & Dispatch', type: 'partial', desc: 'CV weight check, human batch approval', saving: '₹1.9L/season' },
+  { stage: 'Safety Shutdown', type: 'human', desc: 'Always human-controlled — non-negotiable', saving: 'Risk mitigation' },
+  { stage: 'Maintenance Dispatch', type: 'human', desc: 'AI recommends, human supervisor approves', saving: 'Liability control' },
+];
+
+function renderAutoMatrix() {
+  document.getElementById('autoMatrix').innerHTML = autoData.map(a => `
+    <div class="auto-row">
+      <div class="auto-stage">${a.stage}</div>
+      <div class="auto-badge ${a.type==='auto'?'badge-auto':a.type==='human'?'badge-human':'badge-partial'}">${a.type==='auto'?'AUTOMATED':a.type==='human'?'HUMAN':'PARTIAL'}</div>
+      <div class="auto-desc">${a.desc}</div>
+      <div class="auto-saving">${a.saving}</div>
+    </div>`).join('');
+}
+
+// ============================================================
+// PREDICTION TIMELINE
+// ============================================================
+const predictions = [
+  { time: '12h', equip: 'Crusher #2', type: 'Bearing Failure', prob: 87, color: 'var(--red)' },
+  { time: '24h', equip: 'Centrifuge B', type: 'Motor Overheating', prob: 62, color: 'var(--amber)' },
+  { time: '36h', equip: 'Pump P-03', type: 'Impeller Wear', prob: 48, color: 'var(--amber)' },
+  { time: '48h', equip: 'Boiler #2', type: 'Tube Scaling', prob: 34, color: 'var(--blue)' },
+  { time: '60h', equip: 'Conveyor C1', type: 'Belt Tension', prob: 21, color: 'var(--green)' },
+  { time: '72h', equip: 'Pan B', type: 'Agitator Wear', prob: 14, color: 'var(--green)' },
+];
+
+function renderPredictions() {
+  document.getElementById('predTimeline').innerHTML = predictions.map(p => `
+    <div class="pred-item">
+      <div class="pred-time">+${p.time}</div>
+      <div class="pred-bar-container"><div class="pred-bar" style="width:${p.prob}%;background:${p.color}"></div></div>
+      <div class="pred-info"><div class="pred-equip">${p.equip}</div><div class="pred-type">${p.type}</div></div>
+      <div class="pred-prob" style="color:${p.color}">${p.prob}%</div>
+    </div>`).join('');
+}
+
+// ============================================================
+// SENSORS
+// ============================================================
+const sensors = [
+  { name: 'CRUSHER #2 VIBRATION', val: 4.8, unit: 'mm/s', min: 0, max: 10, warn: 3, color: 'var(--red)', rng: '0–3 normal' },
+  { name: 'BOILER #1 TEMP', val: 185, unit: '°C', min: 150, max: 220, warn: 200, color: 'var(--green)', rng: '160–200°C' },
+  { name: 'JUICE FLOW RATE', val: 142, unit: 'm³/h', min: 100, max: 180, warn: 165, color: 'var(--green)', rng: '120–165 m³/h' },
+  { name: 'STEAM PRESSURE', val: 32.4, unit: 'bar', min: 20, max: 45, warn: 40, color: 'var(--green)', rng: '28–38 bar' },
+  { name: 'JUICE pH', val: 6.8, unit: 'pH', min: 6, max: 8, warn: 7.2, color: 'var(--amber)', rng: '7.0–7.4' },
+  { name: 'BRIX (EVAPORATOR)', val: 64.8, unit: '°Bx', min: 55, max: 75, warn: 70, color: 'var(--green)', rng: '62–68°Bx' },
+  { name: 'POL% IN CANE (NIR)', val: 12.4, unit: '%', min: 8, max: 16, warn: 14, color: 'var(--green)', rng: '10–14%' },
+  { name: 'MOTOR CURRENT #2', val: 187, unit: 'A', min: 100, max: 250, warn: 220, color: 'var(--green)', rng: '140–200 A' },
+  { name: 'MASSECUITE TEMP', val: 70.2, unit: '°C', min: 60, max: 85, warn: 80, color: 'var(--green)', rng: '65–78°C' },
+];
+
+function renderSensors() {
+  document.getElementById('sensorGrid').innerHTML = sensors.map(s => {
+    const pct = Math.round(((s.val - s.min) / (s.max - s.min)) * 100);
+    return `<div class="sensor-card">
+      <div class="sensor-name">${s.name}</div>
+      <div><span class="sensor-val" style="color:${s.color}">${s.val}</span> <span class="sensor-unit">${s.unit}</span></div>
+      <div class="sensor-range">Normal: ${s.rng}</div>
+      <div class="sensor-bar"><div class="sensor-fill" style="width:${pct}%;background:${s.color}"></div></div>
+    </div>`;
+  }).join('');
+}
+
+// ============================================================
+// CHARTS
+// ============================================================
+function makeLabels24h() {
+  const now = new Date();
+  return Array.from({length: 24}, (_, i) => {
+    const h = new Date(now - (23 - i) * 3600000);
+    return h.getHours() + ':00';
+  });
+}
+
+function randArr(n, base, amp) {
+  return Array.from({length: n}, () => base + (Math.random() - 0.5) * 2 * amp);
+}
+
+let throughputChart, polChart, autoChart, maintenanceChart, downtimeChart, vibrationChart, tempChart, roiChartObj;
+
+function initCharts() {
+  const labels24 = makeLabels24h();
+
+  // THROUGHPUT
+  throughputChart = new Chart(document.getElementById('throughputChart').getContext('2d'), {
+    type: 'line',
+    data: {
+      labels: labels24,
+      datasets: [{
+        label: 'Throughput (t/h)',
+        data: randArr(24, 200, 30),
+        borderColor: '#39ff6a',
+        backgroundColor: 'rgba(57,255,106,0.08)',
+        fill: true,
+        tension: 0.4,
+        pointRadius: 2,
+      }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { maxTicksLimit: 8 } } } }
+  });
+
+  // POL CHART
+  polChart = new Chart(document.getElementById('polChart').getContext('2d'), {
+    type: 'line',
+    data: {
+      labels: labels24,
+      datasets: [{
+        label: 'Pol% (NIR)',
+        data: randArr(24, 12.2, 1.2),
+        borderColor: '#4af0ff',
+        backgroundColor: 'rgba(74,240,255,0.08)',
+        fill: true,
+        tension: 0.4,
+        pointRadius: 2,
+      }, {
+        label: 'Lab Reference',
+        data: randArr(24, 12.0, 0.4),
+        borderColor: 'rgba(255,184,48,0.7)',
+        borderDash: [4, 4],
+        fill: false,
+        tension: 0.4,
+        pointRadius: 0,
+      }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { boxWidth: 10, padding: 12 } } }, scales: { x: { ticks: { maxTicksLimit: 8 } } } }
+  });
+
+  // AUTO DOUGHNUT
+  autoChart = new Chart(document.getElementById('autoChart').getContext('2d'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Fully Automated', 'Partial / Supervised', 'Human-Controlled'],
+      datasets: [{
+        data: [68, 22, 10],
+        backgroundColor: ['rgba(57,255,106,0.8)', 'rgba(74,240,255,0.8)', 'rgba(255,184,48,0.8)'],
+        borderColor: ['#39ff6a', '#4af0ff', '#ffb830'],
+        borderWidth: 1,
+      }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, cutout: '70%', plugins: { legend: { position: 'bottom', labels: { padding: 14, boxWidth: 10 } } } }
+  });
+
+  // MAINTENANCE COST
+  maintenanceChart = new Chart(document.getElementById('maintenanceChart').getContext('2d'), {
+    type: 'bar',
+    data: {
+      labels: ['Before AI', 'After AI'],
+      datasets: [{
+        label: 'Planned (₹L)',
+        data: [40, 30],
+        backgroundColor: 'rgba(57,255,106,0.7)',
+      }, {
+        label: 'Unplanned (₹L)',
+        data: [80, 18],
+        backgroundColor: 'rgba(255,69,69,0.7)',
+      }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { boxWidth: 10 } } }, scales: { x: { stacked: true }, y: { stacked: true } } }
+  });
+
+  // DOWNTIME CHART
+  const months = ['Nov','Dec','Jan','Feb','Mar'];
+  downtimeChart = new Chart(document.getElementById('downtimeChart').getContext('2d'), {
+    type: 'bar',
+    data: {
+      labels: months,
+      datasets: [{
+        label: 'Downtime Prevented (h)',
+        data: [18, 24, 31, 28, 14],
+        backgroundColor: 'rgba(57,255,106,0.7)',
+      }, {
+        label: 'Actual Downtime (h)',
+        data: [12, 8, 6, 5, 4],
+        backgroundColor: 'rgba(255,69,69,0.5)',
+      }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { boxWidth: 10 } } } }
+  });
+
+  // VIBRATION
+  vibrationChart = new Chart(document.getElementById('vibrationChart').getContext('2d'), {
+    type: 'line',
+    data: {
+      labels: Array.from({length: 30}, (_, i) => i + 'h'),
+      datasets: [{
+        label: 'Vibration (mm/s)',
+        data: Array.from({length: 30}, (_, i) => 1.2 + i * 0.12 + Math.random() * 0.3),
+        borderColor: '#ff4545',
+        backgroundColor: 'rgba(255,69,69,0.08)',
+        fill: true,
+        tension: 0.3,
+        pointRadius: 1,
+      }, {
+        label: 'Threshold',
+        data: Array(30).fill(3.0),
+        borderColor: 'rgba(255,184,48,0.6)',
+        borderDash: [4, 4],
+        fill: false,
+        pointRadius: 0,
+      }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { boxWidth: 10 } } } }
+  });
+
+  // TEMPERATURE
+  tempChart = new Chart(document.getElementById('tempChart').getContext('2d'), {
+    type: 'line',
+    data: {
+      labels: Array.from({length: 24}, (_, i) => i + 'h'),
+      datasets: [{
+        label: 'Temp (°C)',
+        data: randArr(24, 185, 8),
+        borderColor: '#4af0ff',
+        backgroundColor: 'rgba(74,240,255,0.08)',
+        fill: true,
+        tension: 0.4,
+        pointRadius: 1,
+      }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+  });
+}
+
+// ============================================================
+// ROI CALCULATOR
+// ============================================================
+function calcROI() {
+  const tcd = parseFloat(document.getElementById('roi-tcd').value) || 5000;
+  const days = parseFloat(document.getElementById('roi-days').value) || 180;
+  const dt = parseFloat(document.getElementById('roi-dt').value) || 3.8;
+  const maint = parseFloat(document.getElementById('roi-maint').value) || 120;
+  const staff = parseFloat(document.getElementById('roi-staff').value) || 85;
+  const price = parseFloat(document.getElementById('roi-price').value) || 3900;
+  const dtred = parseFloat(document.getElementById('roi-dtred').value) / 100 || 0.68;
+  const mred = parseFloat(document.getElementById('roi-mred').value) / 100 || 0.35;
+  const sred = parseFloat(document.getElementById('roi-sred').value) / 100 || 0.40;
+  const scost = parseFloat(document.getElementById('roi-scost').value) || 25000;
+
+  // Calc
+  const dtSavedHours = dt * dtred * days;
+  const sugarPerHour = (tcd * 0.10) / 24; // ~10% sugar yield, tonnes/h
+  const dtRevenue = dtSavedHours * sugarPerHour * (price / 10); // price per tonne
+  const maintSaving = maint * mred;
+  const staffSaving = staff * sred * scost * 6 / 100000; // 6 months season, to lakhs
+  const totalSaving = dtRevenue / 100000 + maintSaving + staffSaving; // in lakhs
+
+  const implementCost = 32; // lakhs (18+6+8)
+  const paybackMonths = (implementCost / (totalSaving / 12)).toFixed(1);
+
+  document.getElementById('roiResults').innerHTML = `
+    <div class="roi-result-card"><div class="roi-result-val">₹${(dtRevenue/100000).toFixed(1)}L</div><div class="roi-result-label">DOWNTIME\nRECOVERY</div></div>
+    <div class="roi-result-card"><div class="roi-result-val">₹${maintSaving.toFixed(1)}L</div><div class="roi-result-label">MAINTENANCE\nSAVING</div></div>
+    <div class="roi-result-card"><div class="roi-result-val">₹${staffSaving.toFixed(1)}L</div><div class="roi-result-label">STAFF\nOPTIMIZATION</div></div>
+    <div class="roi-result-card" style="border-color:rgba(57,255,106,0.3);background:rgba(57,255,106,0.04)"><div class="roi-result-val" style="font-size:26px">₹${totalSaving.toFixed(1)}L</div><div class="roi-result-label">TOTAL ANNUAL\nSAVINGS</div></div>
+    <div class="roi-result-card"><div class="roi-result-val">${(totalSaving/32*100).toFixed(0)}%</div><div class="roi-result-label">YEAR 1\nROI</div></div>
+    <div class="roi-result-card"><div class="roi-result-val">₹${(totalSaving * 3 - 32).toFixed(1)}L</div><div class="roi-result-label">3-YEAR NET\nGAIN</div></div>`;
+
+  document.getElementById('payback').textContent = paybackMonths + ' mo';
+
+  // Update ROI chart
+  const years = ['Year 1', 'Year 2', 'Year 3', 'Year 4', 'Year 5'];
+  const cumSaving = years.map((_, i) => Math.round(totalSaving * (i + 1) - (i === 0 ? 32 : 32)));
+  const cost = [32, 40, 48, 56, 64]; // cumulative cost
+
+  if (roiChartObj) {
+    roiChartObj.data.datasets[0].data = cumSaving;
+    roiChartObj.data.datasets[1].data = cost;
+    roiChartObj.update();
+  } else {
+    roiChartObj = new Chart(document.getElementById('roiChart').getContext('2d'), {
+      type: 'bar',
+      data: {
+        labels: years,
+        datasets: [{
+          label: 'Cumulative Savings (₹L)',
+          data: cumSaving,
+          backgroundColor: 'rgba(57,255,106,0.7)',
+          type: 'bar',
+        }, {
+          label: 'Cumulative Cost (₹L)',
+          data: cost,
+          borderColor: 'rgba(255,69,69,0.8)',
+          backgroundColor: 'transparent',
+          type: 'line',
+          borderWidth: 2,
+          pointRadius: 3,
+        }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { boxWidth: 10 } } } }
+    });
+  }
+}
+
+// ============================================================
+// LIVE CLOCK
+// ============================================================
+function updateClock() {
+  const now = new Date();
+  const t = now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+  const badge = document.querySelector('.live-badge');
+  if (badge) badge.innerHTML = `<div class="live-dot"></div>LIVE · ${t} IST`;
+}
+
+// ============================================================
+// ANIMATE KPIs
+// ============================================================
+function animateKPI(id, end, suffix='', prefix='') {
+  const el = document.getElementById(id);
+  if (!el) return;
+  let start = 0;
+  const duration = 1200;
+  const step = (timestamp) => {
+    if (!start) start = timestamp;
+    const progress = Math.min((timestamp - start) / duration, 1);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    const val = Math.round(eased * end);
+    el.textContent = prefix + val.toLocaleString('en-IN') + suffix;
+    if (progress < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+// ============================================================
+// INIT
+// ============================================================
+document.addEventListener('DOMContentLoaded', () => {
+  renderProcessFlow();
+  renderAlerts();
+  renderEquipment();
+  renderAutoMatrix();
+  renderPredictions();
+  renderSensors();
+  initCharts();
+  calcROI();
+
+  // Animate KPIs
+  setTimeout(() => {
+    animateKPI('kpi-cane', 4820, '', '');
+    animateKPI('kpi-alerts', 3);
+  }, 200);
+
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  // Live sensor simulation
+  setInterval(() => {
+    // Slightly update a few KPIs to simulate live
+    const caneDelta = Math.floor(Math.random() * 20 - 10);
+    document.getElementById('kpi-cane').textContent = (4820 + caneDelta).toLocaleString('en-IN');
+  }, 3000);
+});
+</script>
+</body>
+</html>
